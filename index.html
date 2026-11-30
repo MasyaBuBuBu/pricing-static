@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Расчёт цен — статическая версия</title>
+<link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+<header><h1>Расчёт цен</h1><span style="font-size:13px;opacity:.85;">статическая версия</span></header>
+<main>
+  <div class="share-bar no-print">
+    <label>Открыть расчёт из JSON <input type="file" accept=".json" id="openJson"></label>
+  </div>
+  <section>
+    <h2>Расчёты</h2>
+    <div class="card-grid">
+<a class="card" href="calc/fs.html"><h3>ФС</h3><p>Фабричная себестоимость. Не содержит НДС.</p></a>
+<a class="card" href="calc/alliance.html"><h3>Цена Альянс</h3><p>ФС с добавлением НДС + доставка. Цена продажи внутри Холдинга.</p></a>
+<a class="card" href="calc/bc-kat.html"><h3>БЦ кат.</h3><p>Базовая категорийная цена по 6 категориям ткани.</p></a>
+<a class="card" href="calc/bc-biv.html"><h3>БЦ БиВ</h3><p>Акция «Быстро и Выгодно»: скидка от БЦ кат. 0, округление до сотен.</p></a>
+<a class="card" href="calc/bc-lc.html"><h3>БЦ ЛЦ</h3><p>Акция «Лучшая цена»: среднее БЦ кат. 0 и кат. 1.</p></a>
+<a class="card" href="calc/bc-tl.html"><h3>БЦ TL</h3><p>Акция «TOP LOOK»: среднее БЦ кат. 1 и кат. 2.</p></a>
+    </div>
+  </section>
+  <section>
+    <h2>Обмен расчётами</h2>
+    <p>Внутри каждого расчёта есть кнопки <b>«Сохранить JSON»</b> и <b>«Загрузить JSON»</b> — так коллеги обмениваются расчётами файлом. Открытый здесь JSON автоматически перейдёт на нужную страницу расчёта.</p>
+  </section>
+  <section>
+    <h2>Памятка</h2>
+    <p>Коэффициенты и цены категорий хранятся в браузере каждого пользователя. Чтобы передать коллеге настройки целиком — сохраните JSON на любой странице расчёта и отправьте ему: вместе с данными передадутся и коэффициенты.</p>
+  </section>
+</main>
+<script>
+document.getElementById('openJson').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const payload = JSON.parse(reader.result);
+      if (payload.format !== 'pricing-app-calc') return alert('Это не файл расчёта pricing-app.');
+      sessionStorage.setItem('pricing.pendingState', JSON.stringify(payload));
+      location.href = 'calc/' + payload.page + '.html';
+    } catch (err) { alert('Не удалось прочитать файл.'); }
+  };
+  reader.readAsText(file);
+});
+</script>
+</body>
+</html>

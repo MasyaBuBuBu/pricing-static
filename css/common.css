@@ -1,0 +1,53 @@
+/* Общие стили статической версии pricing-app */
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; margin: 0; background: #f7fafc; color: #1a202c; }
+header { background: #2b6cb0; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+header h1 { margin: 0; font-size: 20px; }
+header a { color: #fff; text-decoration: none; opacity: .9; }
+header a:hover { opacity: 1; text-decoration: underline; }
+main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+section { background: #fff; border: 1px solid #cbd5e0; border-radius: 8px; padding: 16px 20px; margin-bottom: 18px; }
+h2 { margin: 0 0 10px; font-size: 18px; }
+button { padding: 6px 16px; background: #2b6cb0; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+button:hover { background: #2c5282; }
+button:disabled { background: #a0aec0; cursor: not-allowed; }
+input[type="file"] { margin-right: 8px; max-width: 260px; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.card { display: block; background: #fff; border: 1px solid #cbd5e0; border-radius: 8px; padding: 16px; text-decoration: none; color: #1a202c; }
+.card:hover { border-color: #2b6cb0; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.card h3 { margin: 0 0 6px; font-size: 16px; color: #2b6cb0; }
+.card p { margin: 0; font-size: 13px; color: #4a5568; }
+.table-container { max-height: 350px; overflow-y: auto; border: 1px solid #cbd5e0; border-radius: 6px; margin-top: 10px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 0; }
+.data-table th, .data-table td { border: 1px solid #cbd5e0; padding: 8px 10px; text-align: left; }
+.data-table th { background: #edf2f7; position: sticky; top: 0; z-index: 10; font-weight: 600; }
+.data-table tr:nth-child(even) { background: #f7fafc; }
+.data-table tr:hover { background: #ebf8ff; }
+.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.section-header h3 { margin: 0; }
+.input-new { width: 110px; padding: 4px; border: 1px solid #cbd5e0; border-radius: 4px; }
+.btn-save-row { padding: 4px 12px; background: #2b6cb0; color: white; border: none; border-radius: 4px; cursor: pointer; }
+.btn-save-row:hover { background: #2c5282; }
+.btn-csv { background: #38a169; }
+.btn-csv:hover { background: #276749; }
+.btn-json { background: #805ad5; }
+.btn-json:hover { background: #6b46c1; }
+
+/* Панель обмена и «На главную» */
+.share-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 14px; }
+.share-bar label { font-size: 13px; color: #4a5568; display: flex; align-items: center; gap: 6px; }
+.btn-home { display: inline-block; padding: 6px 14px; background: #718096; color: #fff; text-decoration: none; border-radius: 4px; font-size: 14px; }
+.btn-home:hover { background: #4a5568; }
+
+/* Печатная версия (для сохранения в PDF) */
+@media print {
+  .share-bar, button, input, .no-print, header a { display: none !important; }
+  header { background: #fff !important; color: #000 !important; border-bottom: 2px solid #000; }
+  body::before {
+    content: "Расчёт цены — " attr(data-page-title) " — выгружено: " attr(data-print-date) ". Документ на согласование.";
+    display: block; font-size: 13px; margin-bottom: 10px; font-style: italic;
+  }
+  section { border: 1px solid #999; break-inside: avoid; }
+  .table-container { max-height: none !important; overflow: visible !important; }
+  .data-table tr:hover { background: transparent; }
+}

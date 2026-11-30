@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Расчёт фабричной себестоимости (ФС)</title>
+<link rel="stylesheet" href="../css/common.css">
+<script src="../lib/xlsx.full.min.js"></script>
+<script>
+if (typeof XLSX === 'undefined') {
+  document.write('<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"><\/script>');
+}
+</script>
+</head>
+<body>
+<header><h1>Расчёт фабричной себестоимости (ФС)</h1><a class="btn-home" href="../index.html">← На главную</a></header>
+<main>
+<div class="share-bar no-print">
+  <button class="btn-json" id="btnExportJson">Сохранить JSON</button>
+  <label>Загрузить JSON <input type="file" accept=".json" id="importJson"></label>
+  <button id="btnPrint">Печать / PDF</button>
+</div>
+
+<section>
+  <h2>Формула</h2>
+  <p id="formulaText"></p>
+</section>
+<section>
+  <h2>Загрузка Excel</h2>
+  <p>Табличная часть должна содержать: Номенклатура, Вариант исполнения (ВИ), Плановая себестоимость (ПС), Сдельные операции (СО), Расход ткани (РТ).</p>
+  <input type="file" id="file" accept=".xlsx,.xls">
+  <button id="uploadBtn">Загрузить</button>
+  <p id="uploadMsg"></p>
+</section>
+<section id="parsedSection" style="display:none;">
+  <div class="section-header"><h3>Загруженные данные</h3><span id="parsedCount" style="font-size:14px;color:#4a5568;font-weight:bold;"></span></div>
+  <div class="table-container">
+    <table class="data-table" id="parsedTable">
+      <thead><tr><th>Номенклатура</th><th>Вариант исполнения (ВИ)</th><th>ПС</th><th>СО</th><th>РТ</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+<section>
+  <h2>Коэффициенты</h2>
+  <div class="table-container" style="max-height:400px;">
+    <table class="data-table"><thead><tr><th>Название</th><th>Текущее</th><th>Новое</th><th></th></tr></thead><tbody id="coeffTableBody"></tbody></table>
+  </div>
+  <p style="font-size:12px;color:#718096;margin:8px 0 0;">Значения хранятся в этом браузере (localStorage) и общие для всех страниц.</p>
+</section>
+<section>
+  <h2>Цены категорий ткани</h2>
+  <div class="table-container" style="max-height:400px;">
+    <table class="data-table"><thead><tr><th>Категория</th><th>Текущая цена</th><th>Новая цена</th><th></th></tr></thead><tbody id="priceTableBody"></tbody></table>
+  </div>
+</section>
+<section>
+  <h2>Расчёт</h2>
+  <button id="calcBtn" disabled>Рассчитать</button>
+  <p id="calcMsg"></p>
+  <div id="resultSection" style="display:none;margin-top:20px;">
+    <div class="section-header">
+      <h3>Результат расчёта</h3>
+      <div class="no-print">
+        <button class="btn-csv" id="btnCsv">Скачать таблицу (CSV)</button>
+        <button class="btn-csv" id="btn1c" style="background:#2b6cb0;">Скачать файл для 1С</button>
+      </div>
+    </div>
+    <div class="table-container" style="max-height:400px;">
+      <table class="data-table" id="resultTable">
+        <thead><tr><th>Номенклатура</th><th>Вариант</th><th>Категория</th><th>МС</th><th>ТЗ</th><th>ФС</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="no-print">
+  <h2>Как обменяться расчётом</h2>
+  <p>Кнопка <b>«Сохранить JSON»</b> выгружает файл со всеми данными и коэффициентами — отправьте его коллеге в мессенджере или почтой. Коллега нажимает <b>«Загрузить JSON»</b> на этой же странице — и видит точно такой же расчёт.</p>
+  <p>Кнопка <b>«Печать / PDF»</b> открывает окно печати — выберите «Сохранить как PDF», и получится документ для руководителя (кнопки и служебные элементы в него не попадут).</p>
+</section>
+</main>
+<script src="../js/share.js"></script>
+<script src="../js/common.js"></script>
+<script>
+const PAGE_CONFIG = {"slug": "fs", "title": "Расчёт фабричной себестоимости (ФС)", "formulaHtml": "ФС – фабричная себестоимость, наша полная производственная себестоимость. Включает в себя материальную стоимость и стоимость сдельных операций с наложенными коэффициентами. Не содержит НДС.<br><br><b>ФС = ((((ПС × <i>К</i> упаковка) + (РТ × Кат.цена 0/1/2/3/4/5)) / <i>К</i> НДС) × <i>К</i> логистика (внутренняя) + ((СО × <i>К</i> налоги × <i>К</i> отчисления) + (СО × <i>К</i> налоги × <i>К</i> отчисления × <i>К</i> офисные расходы))) × <i>К</i> целевая прибыль × <i>К</i> логистика (внешняя)</b>", "coeffCodes": ["packaging", "nds", "logistics_internal", "taxes", "deductions", "office", "profit", "logistics_external"], "resultCols": [{"key": "nomenclature", "digits": 0}, {"key": "variant", "digits": 0}, {"key": "categoryName", "digits": 0}, {"key": "ms", "digits": 2}, {"key": "tz", "digits": 2}, {"key": "price", "digits": 0}], "csvCols": [{"key": "nomenclature", "name": "Номенклатура"}, {"key": "variant", "name": "Вариант"}, {"key": "categoryName", "name": "Категория"}, {"key": "ms", "name": "МС"}, {"key": "tz", "name": "ТЗ"}, {"key": "price", "name": "ФС"}]};
+PricingCommon.initPage(PAGE_CONFIG);
+</script>
+</body>
+</html>
