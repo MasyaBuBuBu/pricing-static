@@ -21,6 +21,10 @@ input[type="file"] { margin-right: 8px; max-width: 260px; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 0; }
 .data-table th, .data-table td { border: 1px solid #cbd5e0; padding: 8px 10px; text-align: left; }
 .data-table th { background: #edf2f7; position: sticky; top: 0; z-index: 10; font-weight: 600; }
+.data-table th, .data-table td { white-space: nowrap; }
+.data-table td.cell-num, .data-table th.cell-num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table td.cell-empty { text-align: center; color: #a0aec0; }
+.data-table th { vertical-align: middle; }
 .data-table tr:nth-child(even) { background: #f7fafc; }
 .data-table tr:hover { background: #ebf8ff; }
 .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }

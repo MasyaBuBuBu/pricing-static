@@ -269,8 +269,8 @@ const PricingCommon = (() => {
       tbody.innerHTML = '';
       state.rows.forEach(r => {
         const tr = document.createElement('tr');
-        tr.innerHTML = '<td>' + esc(r.nomenclature) + '</td><td>' + esc(r.variant) + '</td><td>' +
-          fmt(r.planCost) + '</td><td>' + fmt(r.pieceCost) + '</td><td>' + fmt(r.fabricMeters) + '</td>';
+        tr.innerHTML = '<td class="cell-txt">' + esc(r.nomenclature) + '</td><td class="cell-txt">' + esc(r.variant) + '</td><td class="cell-num">' +
+          fmt(r.planCost) + '</td><td class="cell-num">' + fmt(r.pieceCost) + '</td><td class="cell-num">' + fmt(r.fabricMeters) + '</td>';
         tbody.appendChild(tr);
       });
       document.getElementById('parsedCount').textContent = 'Всего строк: ' + state.rows.length;
@@ -291,11 +291,17 @@ const PricingCommon = (() => {
         const tr = document.createElement('tr');
         tr.innerHTML = config.resultCols.map(col => {
           const val = r[col.key];
-          if (val === null || val === undefined || val === '') return '<td>—</td>';
-          if (col.text) return '<td>' + esc(val) + '</td>';
-          return '<td>' + (col.bold ? '<b>' + fmt(val, col.digits) + '</b>' : fmt(val, col.digits)) + '</td>';
+          if (val === null || val === undefined || val === '') return '<td class="cell-empty">—</td>';
+          if (col.text) return '<td class="cell-txt">' + esc(val) + '</td>';
+          return '<td class="cell-num">' + (col.bold ? '<b>' + fmt(val, col.digits) + '</b>' : fmt(val, col.digits)) + '</td>';
         }).join('');
         tbody.appendChild(tr);
+      });
+      document.querySelectorAll('#resultTable thead th').forEach((th, i) => {
+        const col = config.resultCols[i];
+        if (!col) return;
+        th.classList.toggle('cell-num', !col.text);
+        th.classList.toggle('cell-txt', !!col.text);
       });
       document.getElementById('resultSection').style.display = 'block';
     }

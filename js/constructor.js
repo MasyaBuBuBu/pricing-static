@@ -519,19 +519,19 @@ const PricingConstructor = (() => {
     function renderResults() {
       const cols = ['nomenclature', 'variant'];
       const tb = document.querySelector('#resultTable thead tr');
-      let head = '<th>Номенклатура</th><th>Вариант исполнения</th>';
-      if (state.catMode) head += '<th>Категория</th>';
-      head += '<th>МС</th>';
-      state.savedCols.forEach(n => head += '<th>' + esc(n) + '</th>');
-      head += '<th>Результат</th>';
+      let head = '<th class="cell-txt">Номенклатура</th><th class="cell-txt">Вариант исполнения</th>';
+      if (state.catMode) head += '<th class="cell-txt">Категория</th>';
+      head += '<th class="cell-num">МС</th>';
+      state.savedCols.forEach(n => head += '<th class="cell-num">' + esc(n) + '</th>');
+      head += '<th class="cell-num">Результат</th>';
       tb.innerHTML = head;
       const body = document.querySelector('#resultTable tbody');
       body.innerHTML = state.results.map(r => {
-        let cells = '<td>' + esc(r.nomenclature) + '</td><td>' + esc(r.variant || '') + '</td>';
-        if (state.catMode) cells += '<td>' + esc(r.catLabel) + '</td>';
-        cells += '<td>' + fmt(rowMs(r), 2) + '</td>';
-        state.savedCols.forEach(n => cells += '<td>' + (r.saved[n] !== undefined ? fmt(r.saved[n], 2) : '—') + '</td>');
-        cells += '<td><b>' + fmt(r.final, 2) + '</b></td>';
+        let cells = '<td class="cell-txt">' + esc(r.nomenclature) + '</td><td class="cell-txt">' + esc(r.variant || '') + '</td>';
+        if (state.catMode) cells += '<td class="cell-txt">' + esc(r.catLabel) + '</td>';
+        cells += '<td class="cell-num">' + fmt(rowMs(r), 2) + '</td>';
+        state.savedCols.forEach(n => cells += '<td class="cell-num">' + (r.saved[n] !== undefined ? fmt(r.saved[n], 2) : '—') + '</td>');
+        cells += '<td class="cell-num"><b>' + fmt(r.final, 2) + '</b></td>';
         return '<tr>' + cells + '</tr>';
       }).join('');
       document.getElementById('resultSection').style.display = 'block';
