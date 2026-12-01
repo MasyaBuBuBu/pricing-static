@@ -67,7 +67,7 @@ if (typeof XLSX === 'undefined') {
     </div>
     <div class="table-container" style="max-height:400px;">
       <table class="data-table" id="resultTable">
-        <thead><tr><th>Номенклатура</th><th>Вариант</th><th>МС</th><th>ТЗ</th><th>ФС</th><th>Цена Альянс</th><th>БЦ кат. 1</th><th>БЦ кат. 2</th><th>БЦ TL</th></tr></thead>
+        <thead><tr><th>Номенклатура</th><th>Вариант исполнения</th><th>МС</th><th>ТЗ</th><th>ФС</th><th>Цена Альянс</th><th>БЦ кат. 1</th><th>БЦ кат. 2</th><th>БЦ TL</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -82,7 +82,7 @@ if (typeof XLSX === 'undefined') {
 <script src="../js/share.js"></script>
 <script src="../js/common.js"></script>
 <script>
-const PAGE_CONFIG = {"slug": "bc-tl", "title": "Базовая цена «TOP LOOK»", "formulaHtml": "БЦ TL – базовая цена акции «TOP LOOK». Среднее между БЦ кат. 1 и БЦ кат. 2 с делением на К НДС СНГ и округлением до сотен.<br><br><b>БЦ TL = ((БЦ кат.1 + БЦ кат.2) / 2 / <i>К</i> НДС СНГ) → округление до сотен + ящики</b>", "coeffCodes": ["packaging", "nds", "logistics_internal", "taxes", "deductions", "office", "profit", "logistics_external", "delivery", "profit_markup", "nds_cis", "box_120", "box_140", "box_155", "box_180"], "resultCols": [{"key": "nomenclature", "digits": 0}, {"key": "variant", "digits": 0}, {"key": "ms", "digits": 2}, {"key": "tz", "digits": 2}, {"key": "fs", "digits": 2}, {"key": "alliance", "digits": 2}, {"key": "bcKat1", "digits": 2}, {"key": "bcKat2", "digits": 2}, {"key": "price", "digits": 0}], "csvCols": [{"key": "nomenclature", "name": "Номенклатура"}, {"key": "variant", "name": "Вариант"}, {"key": "ms", "name": "МС"}, {"key": "tz", "name": "ТЗ"}, {"key": "fs", "name": "ФС"}, {"key": "alliance", "name": "Цена Альянс"}, {"key": "bcKat1", "name": "БЦ кат. 1"}, {"key": "bcKat2", "name": "БЦ кат. 2"}, {"key": "price", "name": "БЦ TL"}]};
+const PAGE_CONFIG = {"slug": "bc-tl", "title": "Базовая цена «TOP LOOK»", "formulaHtml": "БЦ TL – базовая цена акции «TOP LOOK». Среднее между БЦ кат. 1 и БЦ кат. 2 с делением на К НДС СНГ и округлением до сотен.<br><br><b>БЦ TL = ((БЦ кат.1 + БЦ кат.2) / 2 / <i>К</i> НДС СНГ) → округление до сотен + ящики</b>", "coeffCodes": ["packaging", "nds", "logistics_internal", "taxes", "deductions", "office", "profit", "logistics_external", "delivery", "profit_markup", "nds_cis", "box_120", "box_140", "box_155", "box_180"], "resultCols": [{"key": "nomenclature", "digits": 0, "text": true}, {"key": "variant", "digits": 0, "text": true}, {"key": "ms", "digits": 2}, {"key": "tz", "digits": 2}, {"key": "fs", "digits": 2}, {"key": "alliance", "digits": 2}, {"key": "bcKat1", "digits": 2}, {"key": "bcKat2", "digits": 2}, {"key": "price", "digits": 0}], "csvCols": [{"key": "nomenclature", "name": "Номенклатура"}, {"key": "variant", "name": "Вариант исполнения"}, {"key": "ms", "name": "МС"}, {"key": "tz", "name": "ТЗ"}, {"key": "fs", "name": "ФС"}, {"key": "alliance", "name": "Цена Альянс"}, {"key": "bcKat1", "name": "БЦ кат. 1"}, {"key": "bcKat2", "name": "БЦ кат. 2"}, {"key": "price", "name": "БЦ TL"}], "onecFormat": "bivlc"};
 PricingCommon.initPage(PAGE_CONFIG);
 </script>
 </body>

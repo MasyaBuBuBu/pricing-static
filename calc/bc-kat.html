@@ -67,7 +67,7 @@ if (typeof XLSX === 'undefined') {
     </div>
     <div class="table-container" style="max-height:400px;">
       <table class="data-table" id="resultTable">
-        <thead><tr><th>Номенклатура</th><th>Вариант</th><th>Категория</th><th>МС</th><th>ТЗ</th><th>ФС</th><th>Цена Альянс</th><th>БЦ кат.</th></tr></thead>
+        <thead><tr><th>Номенклатура</th><th>Вариант исполнения</th><th>Категория</th><th>МС</th><th>ТЗ</th><th>ФС</th><th>Цена Альянс</th><th>БЦ кат.</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -82,7 +82,7 @@ if (typeof XLSX === 'undefined') {
 <script src="../js/share.js"></script>
 <script src="../js/common.js"></script>
 <script>
-const PAGE_CONFIG = {"slug": "bc-kat", "title": "Базовая цена категорийная", "formulaHtml": "БЦ кат. – Базовая цена категорийная. Основная цена для расчета категорийных цен для оптовых клиентов. Считает цену по 6 категориям ткани от 0 до 5.<br><br><b>БЦ кат. = (ФС + НДС) × <i>К</i> прибыли + ящик 120 + ящик 140 + ящик 155 + ящик 180</b>", "coeffCodes": ["packaging", "nds", "logistics_internal", "taxes", "deductions", "office", "profit", "logistics_external", "delivery", "profit_markup", "box_120", "box_140", "box_155", "box_180"], "resultCols": [{"key": "nomenclature", "digits": 0}, {"key": "variant", "digits": 0}, {"key": "categoryName", "digits": 0}, {"key": "ms", "digits": 2}, {"key": "tz", "digits": 2}, {"key": "fs", "digits": 2}, {"key": "alliance", "digits": 2}, {"key": "price", "digits": 0}], "csvCols": [{"key": "nomenclature", "name": "Номенклатура"}, {"key": "variant", "name": "Вариант"}, {"key": "categoryName", "name": "Категория"}, {"key": "ms", "name": "МС"}, {"key": "tz", "name": "ТЗ"}, {"key": "fs", "name": "ФС"}, {"key": "alliance", "name": "Цена Альянс"}, {"key": "price", "name": "БЦ кат."}]};
+const PAGE_CONFIG = {"slug": "bc-kat", "title": "Базовая цена категорийная", "formulaHtml": "БЦ кат. – Базовая цена категорийная. Основная цена для расчета категорийных цен для оптовых клиентов. Считает цену по 6 категориям ткани от 0 до 5.<br><br><b>БЦ кат. = (ФС + НДС) × <i>К</i> прибыли + ящик 120 + ящик 140 + ящик 155 + ящик 180</b>", "coeffCodes": ["packaging", "nds", "logistics_internal", "taxes", "deductions", "office", "profit", "logistics_external", "delivery", "profit_markup", "box_120", "box_140", "box_155", "box_180"], "resultCols": [{"key": "nomenclature", "digits": 0, "text": true}, {"key": "variant", "digits": 0, "text": true}, {"key": "categoryName", "digits": 0, "text": true}, {"key": "ms", "digits": 2}, {"key": "tz", "digits": 2}, {"key": "fs", "digits": 2}, {"key": "alliance", "digits": 2}, {"key": "price", "digits": 0}], "csvCols": [{"key": "nomenclature", "name": "Номенклатура"}, {"key": "variant", "name": "Вариант исполнения"}, {"key": "categoryName", "name": "Категория"}, {"key": "ms", "name": "МС"}, {"key": "tz", "name": "ТЗ"}, {"key": "fs", "name": "ФС"}, {"key": "alliance", "name": "Цена Альянс"}, {"key": "price", "name": "БЦ кат."}], "onecFormat": "verno"};
 PricingCommon.initPage(PAGE_CONFIG);
 </script>
 </body>

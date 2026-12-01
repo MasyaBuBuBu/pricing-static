@@ -67,7 +67,7 @@ if (typeof XLSX === 'undefined') {
     </div>
     <div class="table-container" style="max-height:400px;">
       <table class="data-table" id="resultTable">
-        <thead><tr><th>Номенклатура</th><th>Вариант</th><th>МС</th><th>ТЗ</th><th>ФС</th><th>Цена Альянс</th><th>БЦ кат. 0</th><th>БЦ БиВ</th></tr></thead>
+        <thead><tr><th>Номенклатура</th><th>Вариант исполнения</th><th>МС</th><th>ТЗ</th><th>ФС</th><th>Цена Альянс</th><th>БЦ кат. 0</th><th>БЦ БиВ</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -82,7 +82,7 @@ if (typeof XLSX === 'undefined') {
 <script src="../js/share.js"></script>
 <script src="../js/common.js"></script>
 <script>
-const PAGE_CONFIG = {"slug": "bc-biv", "title": "Базовая цена «Быстро и Выгодно»", "formulaHtml": "БЦ БиВ – Базовая цена акции «Быстро и Выгодно». Базовая оптовая акционная цена на самую недорогую ткань. Устанавливается на конкретный ВИ номенклатуры и рассчитывается путём скидки от цены БЦ кат. 0. Финальная цена округляется до сотен.<br><br><b>БЦ БиВ = БЦ кат.0 × <i>К</i> акция БиВ / <i>К</i> НДС СНГ + ящики</b>", "coeffCodes": ["packaging", "nds", "logistics_internal", "taxes", "deductions", "office", "profit", "logistics_external", "delivery", "profit_markup", "nds_cis", "promo_biv", "box_120", "box_140", "box_155", "box_180"], "resultCols": [{"key": "nomenclature", "digits": 0}, {"key": "variant", "digits": 0}, {"key": "ms", "digits": 2}, {"key": "tz", "digits": 2}, {"key": "fs", "digits": 2}, {"key": "alliance", "digits": 2}, {"key": "bcKat0", "digits": 2}, {"key": "price", "digits": 0}], "csvCols": [{"key": "nomenclature", "name": "Номенклатура"}, {"key": "variant", "name": "Вариант"}, {"key": "ms", "name": "МС"}, {"key": "tz", "name": "ТЗ"}, {"key": "fs", "name": "ФС"}, {"key": "alliance", "name": "Цена Альянс"}, {"key": "bcKat0", "name": "БЦ кат. 0"}, {"key": "price", "name": "БЦ БиВ"}]};
+const PAGE_CONFIG = {"slug": "bc-biv", "title": "Базовая цена «Быстро и Выгодно»", "formulaHtml": "БЦ БиВ – Базовая цена акции «Быстро и Выгодно». Базовая оптовая акционная цена на самую недорогую ткань. Устанавливается на конкретный ВИ номенклатуры и рассчитывается путём скидки от цены БЦ кат. 0. Финальная цена округляется до сотен.<br><br><b>БЦ БиВ = БЦ кат.0 × <i>К</i> акция БиВ / <i>К</i> НДС СНГ + ящики</b>", "coeffCodes": ["packaging", "nds", "logistics_internal", "taxes", "deductions", "office", "profit", "logistics_external", "delivery", "profit_markup", "nds_cis", "promo_biv", "box_120", "box_140", "box_155", "box_180"], "resultCols": [{"key": "nomenclature", "digits": 0, "text": true}, {"key": "variant", "digits": 0, "text": true}, {"key": "ms", "digits": 2}, {"key": "tz", "digits": 2}, {"key": "fs", "digits": 2}, {"key": "alliance", "digits": 2}, {"key": "bcKat0", "digits": 2}, {"key": "price", "digits": 0}], "csvCols": [{"key": "nomenclature", "name": "Номенклатура"}, {"key": "variant", "name": "Вариант исполнения"}, {"key": "ms", "name": "МС"}, {"key": "tz", "name": "ТЗ"}, {"key": "fs", "name": "ФС"}, {"key": "alliance", "name": "Цена Альянс"}, {"key": "bcKat0", "name": "БЦ кат. 0"}, {"key": "price", "name": "БЦ БиВ"}], "onecFormat": "bivlc"};
 PricingCommon.initPage(PAGE_CONFIG);
 </script>
 </body>

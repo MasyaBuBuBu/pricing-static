@@ -291,8 +291,9 @@ const PricingCommon = (() => {
         const tr = document.createElement('tr');
         tr.innerHTML = config.resultCols.map(col => {
           const val = r[col.key];
-          return '<td>' + (val === null || val === undefined ? '—' :
-            col.bold ? '<b>' + fmt(val, col.digits) + '</b>' : fmt(val, col.digits)) + '</td>';
+          if (val === null || val === undefined || val === '') return '<td>—</td>';
+          if (col.text) return '<td>' + esc(val) + '</td>';
+          return '<td>' + (col.bold ? '<b>' + fmt(val, col.digits) + '</b>' : fmt(val, col.digits)) + '</td>';
         }).join('');
         tbody.appendChild(tr);
       });
@@ -309,9 +310,34 @@ const PricingCommon = (() => {
       }).join(';')));
       const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = filename; a.click(); URL.revokeObjectURL(a.href);
+      a.href = URL.createObjectURL(blob); a.download = filename; a.click(); URL.revokeObjectURL(a.href);
     }
+    function downloadCsvAoa(aoa, filename) {
+      const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const lines = aoa.map(row => row.map(v => q(typeof v === 'number' ? String(v).replace('.', ',') : v)).join(';'));
+      const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = filename; a.click(); URL.revokeObjectURL(a.href);
+    }
+    function downloadXlsx(aoa, filename) {
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'TDSheet');
+      XLSX.writeFile(wb, filename);
+    }
+    // Два формата выгрузки для 1С:
+    // verno  — страницы fs, alliance, bc-kat (формат файла «Верно», 7 колонок)
+    // bivlc  — страницы bc-biv, bc-lc, bc-tl (формат «Выгрузка для загрузки в 1C БЦ БиВ БЦ ЛЦ БЦ TL», 6 колонок)
+    const ONC_FORMATS = {
+      verno: {
+        headers: ['Номенклатура (Код или Номенклатура)', 'Вариант исполнения', 'Категория', 'Ткань', 'Цена', 'ГУИД', 'Артикул'],
+        row: r => [r.nomenclature, r.variant, r.categoryName, '', r.price, '', '']
+      },
+      bivlc: {
+        headers: ['Номенклатура (Код или Наименов.)', 'Вариант исполнения', ' - - - - - - - - - - - - - ', 'Ткань', 'Цена', 'ГУИД'],
+        row: r => [r.nomenclature, r.variant, '', '', r.price, '']
+      }
+    };
     document.getElementById('btnCsv').addEventListener('click', () => {
       if (!state.results) return alert('Сначала выполните расчёт');
       const now = new Date().toISOString().slice(0, 10);
@@ -320,9 +346,14 @@ const PricingCommon = (() => {
     document.getElementById('btn1c').addEventListener('click', () => {
       if (!state.results) return alert('Сначала выполните расчёт');
       const now = new Date().toISOString().slice(0, 10);
-      downloadCsv(state.results,
-        [{key:'nomenclature',name:'Номенклатура'},{key:'variant',name:'Вариант'},{key:'price',name:'Цена'}],
-        config.slug + '-1c-' + now + '.csv');
+      const f = ONC_FORMATS[config.onecFormat] || ONC_FORMATS.verno;
+      const aoa = [f.headers].concat(state.results.map(f.row));
+      if (typeof XLSX !== 'undefined') {
+        downloadXlsx(aoa, config.slug + '-1c-' + now + '.xlsx');
+      } else {
+        // Резервная выгрузка, если библиотека не загрузилась
+        downloadCsvAoa(aoa, config.slug + '-1c-' + now + '.csv');
+      }
     });
 
     // --- Состояние страницы для JSON ---

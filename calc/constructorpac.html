@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>КОНСТРУКТОР РАСЧЁТА ЦЕНЫ пакетная обработка</title>
+<link rel="stylesheet" href="../css/common.css">
+<script src="../lib/xlsx.full.min.js"></script>
+<script>
+if (typeof XLSX === 'undefined') {
+  document.write('<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"><\/script>');
+}
+</script>
+<style>
+  .coef-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .coef-grid label { font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+  .coef-grid input { padding: 4px 6px; border: 1px solid #cbd5e0; border-radius: 4px; }
+  h4 { margin: 14px 0 6px; }
+  .step-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 6px; background: #f7fafc; }
+  .step-row.step-off { opacity: .5; }
+  .step-num { font-weight: bold; min-width: 26px; }
+  .step-row select, .step-row input[type="number"] { padding: 4px; border: 1px solid #cbd5e0; border-radius: 4px; max-width: 230px; }
+  .step-row .input-new { max-width: 160px; }
+  button.mini { padding: 2px 8px; background: #718096; font-size: 12px; }
+  .save-flag { font-size: 12px; white-space: nowrap; }
+  .drop-zone { border: 2px dashed #a0aec0; border-radius: 8px; padding: 24px; text-align: center; color: #4a5568; cursor: pointer; }
+  .drop-zone.drag { border-color: #2b6cb0; background: #ebf8ff; }
+  .src-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .src-grid label { font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+  .src-grid input { padding: 4px 6px; border: 1px solid #cbd5e0; border-radius: 4px; }
+</style>
+</head>
+<body data-page-title="КОНСТРУКТОР РАСЧЁТА ЦЕНЫ пакетная обработка" data-print-date="">
+<header><h1>КОНСТРУКТОР РАСЧЁТА ЦЕНЫ пакетная обработка</h1>
+  <div>
+    <a class="btn-home" href="../index.html">← На главную</a>
+  </div>
+</header>
+<main>
+
+<section>
+  <h2>Исходные данные (значения по умолчанию / ручной режим)</h2>
+  <div class="src-grid">
+    <label>ПС, руб. <input type="number" step="any" id="in-ps"></label>
+    <label>РТ, м.пог. <input type="number" step="any" id="in-rt"></label>
+    <label>Цена м.пог., руб. <input type="number" step="any" id="in-price"></label>
+    <label>НДС, К <input type="number" step="any" id="in-nds" value="1.22"></label>
+    <label>МС, руб. <input type="number" step="any" id="in-ms"></label>
+    <label>СО, руб. <input type="number" step="any" id="in-so"></label>
+    <label>БЦ, руб. <input type="number" step="any" id="in-bc"></label>
+  </div>
+  <p style="margin:10px 0 0;"><button id="btnWriteMs">Записать МС (по формуле)</button></p>
+  <p style="font-size:12px;color:#718096;margin:8px 0 0;">МС = (ПС + РТ × Цена м.пог.) / НДС, К. В пакетном режиме МС вычисляется для каждой строки автоматически.</p>
+</section>
+
+<section>
+  <h2>Категории ткани</h2>
+  <p><label><input type="checkbox" id="catMode"> Рассчитать по категориям</label></p>
+  <div class="table-container" style="max-height:220px;">
+    <table class="data-table" id="catTable">
+      <thead><tr><th>Категория</th><th>Текущая цена</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p style="font-size:12px;color:#718096;margin:8px 0 0;">При включённом признаке для каждой строки выполняется расчёт по всем категориям (6 шт.). Цена м.пог. берётся из категории. Если признак выключен — берётся из загруженного файла, а если там пусто — из поля «Цена м.пог., руб.».</p>
+  <p style="margin:10px 0 0;"><button id="btnSaveCats">Сохранить цены категорий</button></p>
+</section>
+
+<section class="no-print">
+  <h2>Загрузка данных (пакет)</h2>
+  <div class="drop-zone" id="dropZone">
+    Перетащите сюда .xlsx / .xls / .csv или
+    <p><input type="file" id="fileInput" accept=".xlsx,.xls,.csv"></p>
+  </div>
+  <p id="fileInfo" style="font-size:13px;color:#4a5568;">Файл не загружен.</p>
+  <p style="font-size:12px;color:#718096;">Колонки: Номенклатура, ВИ, ПС, СО, РТ, Цена м.пог., МС, ФС, БЦ</p>
+</section>
+
+<section>
+  <h2>Шаги расчёта (порядок = порядок применения)</h2>
+  <p>
+    <button id="btnAddStep">+ Добавить шаг</button>
+    <button id="btnAddSaved">+ Запомнить промежуточное значение</button>
+  </p>
+  <div id="stepsBox"></div>
+  <p style="font-size:12px;color:#718096;margin:8px 0 0;">Галочка слева — включить шаг. Стрелки — порядок. Крестик — удалить. «Взять значение» — начать шаг с выбранного значения. В пакетном режиме источники — значения текущей строки (МС вычисляется по формуле). Галочка «в промежуточные» — значение попадёт отдельной колонкой в выгрузку.</p>
+</section>
+
+<section>
+  <h2>Действия</h2>
+  <p>
+    <button id="btnCalc" style="background:#38a169;">Рассчитать</button>
+    <button class="btn-csv" id="btnExcel">Выгрузить в Excel</button>
+    <button id="btnPrint">Выгрузить в PDF</button>
+    <button class="btn-json" id="btnExportJson">Экспорт JSON</button>
+    <label>Импорт JSON <input type="file" accept=".json" id="importJson"></label>
+    <button id="btnRefresh" style="background:#718096;">Обновить</button>
+  </p>
+</section>
+
+<section id="resultSection" style="display:none;">
+  <h2>Результаты расчёта</h2>
+  <div class="table-container" style="max-height:400px;">
+    <table class="data-table" id="resultTable">
+      <thead><tr></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h3>История шагов (без итоговых цифр)</h3>
+  <label>Строка результата: <select id="rowSelect"></select></label>
+  <div id="rowHistBox"></div>
+
+  <p style="font-size:12px;color:#718096;">Значения сохраняются по строкам — смотрите таблицу результатов. В выгрузку попадают отдельными колонками.</p>
+</section>
+
+</main>
+<script src="../js/share.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/constructor.js"></script>
+<script>PricingConstructor.init('batch');</script>
+</body>
+</html>
