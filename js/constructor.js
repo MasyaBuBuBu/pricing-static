@@ -36,7 +36,17 @@ const PricingConstructor = (() => {
     ]
   };
 
-  const OP_LABEL = { mult: '×', div: '÷', rub: '+ руб.', pct: '+ %' };
+  const OP_TYPES = [
+    { code: 'mult',   name: '× умножить' },
+    { code: 'div',    name: '÷ разделить' },
+    { code: 'add',    name: '+ прибавить' },
+    { code: 'sub',    name: '− вычесть' },
+    { code: 'addPct', name: '+ % процент' },
+    { code: 'subPct', name: '− % процент' },
+    { code: 'take',   name: '= взять значение' }
+  ];
+
+  const OP_LABEL = { mult: '×', div: '÷', add: '+', sub: '−', addPct: '+%', subPct: '−%', take: '=' };
 
   function num(v) { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; }
   function esc(s) {
@@ -46,6 +56,62 @@ const PricingConstructor = (() => {
   function fmt(v, d) {
     if (v === null || v === undefined || isNaN(v)) return '—';
     return (+v).toLocaleString('ru-RU', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  }
+
+  function coeffGroupFor(opType) {
+    if (opType === 'mult') return 'mult';
+    if (opType === 'div') return 'div';
+    if (opType === 'add' || opType === 'sub') return 'rub';
+    if (opType === 'addPct' || opType === 'subPct') return 'pct';
+    return null;
+  }
+  function opTypeOptionsHtml(selected) {
+    return OP_TYPES.map(o =>
+      '<option value="' + o.code + '"' + (selected === o.code ? ' selected' : '') + '>' + o.name + '</option>'
+    ).join('');
+  }
+  function coeffOptionsHtml(opType, selectedKey) {
+    const g = coeffGroupFor(opType);
+    if (!g) return '';
+    return GROUPS[g].map(x =>
+      '<option value="' + x.code + '"' + (selectedKey === x.code ? ' selected' : '') + '>' + x.name + '</option>'
+    ).join('');
+  }
+  function coeffName(opType, opKey) {
+    const g = coeffGroupFor(opType);
+    if (!g) return '';
+    return (GROUPS[g].find(x => x.code === opKey) || {}).name || opKey;
+  }
+  function coeffVal(opType, opKey) {
+    const g = coeffGroupFor(opType);
+    if (!g) return 0;
+    const el = document.getElementById('val-' + g + '-' + opKey);
+    return el ? num(el.value) : 0;
+  }
+
+  function applyOpNew(opType, start, v) {
+    switch (opType) {
+      case 'mult':   return start * v;
+      case 'div':    return v === 0 ? start : start / v;
+      case 'add':    return start + v;
+      case 'sub':    return start - v;
+      case 'addPct': return start * (1 + v / 100);
+      case 'subPct': return start * (1 - v / 100);
+      case 'take':   return start;
+      default:       return start;
+    }
+  }
+  function opTextNew(opType, v, name) {
+    switch (opType) {
+      case 'mult':   return '× ' + name + ' (' + fmt(v, 4) + ')';
+      case 'div':    return '÷ ' + name + ' (' + fmt(v, 4) + ')';
+      case 'add':    return '+ ' + name + ' (' + fmt(v, 2) + ')';
+      case 'sub':    return '− ' + name + ' (' + fmt(v, 2) + ')';
+      case 'addPct': return '+ ' + name + ' (' + fmt(v, 2) + ' %)';
+      case 'subPct': return '− ' + name + ' (' + fmt(v, 2) + ' %)';
+      case 'take':   return '= взять значение';
+      default:       return '';
+    }
   }
 
   // Значения коэффициентов по умолчанию: из общих настроек (localStorage) + конструкторские
@@ -63,37 +129,47 @@ const PricingConstructor = (() => {
     GROUPS.pct.forEach(g => v[g.code] = 0);
     return v;
   }
-
-  function applyOp(op, start, v) {
-    if (op === 'mult') return start * v;
-    if (op === 'div')  return v === 0 ? start : start / v;
-    if (op === 'rub')  return start + v;                 // со знаком минус — вычитание
-    if (op === 'pct')  return start * (1 + v / 100);     // отрицательный % — вычитание
-    return start;
-  }
-  function opText(op, v, name) {
-    if (op === 'mult') return '× ' + name + ' (' + fmt(v, 4) + ')';
-    if (op === 'div')  return '÷ ' + name + ' (' + fmt(v, 4) + ')';
-    if (op === 'rub')  return (v < 0 ? '− ' : '+ ') + name + ' (' + fmt(Math.abs(v), 2) + ')';
-    if (op === 'pct')  return (v < 0 ? '− ' : '+ ') + name + ' (' + fmt(Math.abs(v), 2) + ' %)';
-    return '';
+  function valuesMap() {
+    const d = defaultValues(); const m = {};
+    Object.keys(GROUPS).forEach(g => GROUPS[g].forEach(x => m[g + ':' + x.code] = d[x.code]));
+    return m;
   }
 
   // ---------- Отрисовка групп коэффициентов/наценок ----------
   function renderGroups(state, boxId) {
+    const box = document.getElementById(boxId);
+    if (!box) return; // защита, если блока нет на странице
     const titles = { mult: 'Умножить на коэффициент', div: 'Разделить на коэффициент',
                      rub: 'Наценка в руб.', pct: 'Наценка в %' };
-    const box = document.getElementById(boxId);
     box.innerHTML = Object.keys(GROUPS).map(g =>
       '<h4>' + titles[g] + (g === 'rub' || g === 'pct' ? ' <small style="font-weight:400;color:#718096;">— чтобы сумма или процент вычитались, впишите значение со знаком минус</small>' : '') + '</h4>' +
       '<div class="coef-grid">' + GROUPS[g].map(x =>
         '<label>' + x.name +
         ' <input type="number" step="any" id="val-' + g + '-' + x.code + '" value="' + (state.values[g + ':' + x.code] ?? '') + '"></label>').join('') + '</div>').join('');
   }
-  function valuesMap() {
-    const d = defaultValues(); const m = {};
-    Object.keys(GROUPS).forEach(g => GROUPS[g].forEach(x => m[g + ':' + x.code] = d[x.code]));
-    return m;
+  function syncValues(state) {
+    Object.keys(GROUPS).forEach(g => GROUPS[g].forEach(x => {
+      const el = document.getElementById('val-' + g + '-' + x.code);
+      if (el) state.values[g + ':' + x.code] = el.value;
+    }));
+  }
+
+  // Перевод старого формата шага в новый
+  function migrateStep(s) {
+    if (s && s.opType) return s;
+    const oldOp = (s && s.op) || 'mult';
+    const oldVal = (s && s.val) || '';
+    let opType = 'mult', val = oldVal;
+    if (oldOp === 'mult') opType = 'mult';
+    else if (oldOp === 'div') opType = 'div';
+    else if (oldOp === 'rub') {
+      opType = num(oldVal) < 0 ? 'sub' : 'add';
+      if (num(oldVal) < 0) val = String(Math.abs(num(oldVal)));
+    } else if (oldOp === 'pct') {
+      opType = num(oldVal) < 0 ? 'subPct' : 'addPct';
+      if (num(oldVal) < 0) val = String(Math.abs(num(oldVal)));
+    }
+    return Object.assign({}, s, { opType: opType, opKey: (s && s.opKey) || '', val: val });
   }
 
   // ---------- Режим single (Индивидуальный) ----------
@@ -115,11 +191,11 @@ const PricingConstructor = (() => {
       state.steps.forEach((s, i) => {
         const row = document.createElement('div');
         row.className = 'step-row' + (s.enabled ? '' : ' step-off');
-        const ops = Object.keys(GROUPS).map(g =>
-          '<optgroup label="' + (g === 'mult' ? 'Умножить на' : g === 'div' ? 'Разделить на' : g === 'rub' ? 'Наценка в руб.' : 'Наценка в %') + '">' +
-          GROUPS[g].map(x => '<option value="' + g + ':' + x.code + '"' +
-            (s.op === g && s.opKey === x.code ? ' selected' : '') + '>' + x.name + '</option>').join('') +
-          '</optgroup>').join('');
+        const showCoeff = s.opType !== 'take';
+        const coeffHtml = showCoeff
+          ? '<select data-act="opKey">' + coeffOptionsHtml(s.opType || 'mult', s.opKey) + '</select>' +
+            '<label>Значение: <input type="number" step="any" data-act="val" value="' + (s.val ?? '') + '"></label>'
+          : '';
         row.innerHTML =
           '<input type="checkbox" data-act="toggle" ' + (s.enabled ? 'checked' : '') + ' title="Включить шаг в расчёт">' +
           '<span class="step-num">' + (i + 1) + '.</span>' +
@@ -127,8 +203,8 @@ const PricingConstructor = (() => {
           '<button type="button" class="mini" data-act="down" title="Ниже">↓</button>' +
           '<button type="button" class="mini" data-act="del" title="Удалить">✕</button>' +
           '<label>Взять значение: <select data-act="take">' + srcOptions() + '</select></label>' +
-          '<select data-act="op">' + ops + '</select>' +
-          '<label>Значение: <input type="number" step="any" data-act="val" value="' + (s.val ?? '') + '"></label>' +
+          '<select data-act="opType">' + opTypeOptionsHtml(s.opType || 'mult') + '</select>' +
+          coeffHtml +
           '<label class="save-flag"><input type="checkbox" data-act="saveto" ' + (s.save ? 'checked' : '') + '> сохранить как</label>' +
           '<input type="text" class="input-new" data-act="saveName" placeholder="название" value="' + esc(s.save || '') + '">';
         row.querySelector('[data-act="take"]').value = s.takeFrom || '';
@@ -143,7 +219,13 @@ const PricingConstructor = (() => {
         const i = Array.from(box.children).indexOf(row), s = state.steps[i], a = e.target.dataset.act;
         if (a === 'toggle') s.enabled = e.target.checked;
         if (a === 'take')   s.takeFrom = e.target.value;
-        if (a === 'op')   { const [g, k] = e.target.value.split(':'); s.op = g; s.opKey = k; }
+        if (a === 'opType') {
+          s.opType = e.target.value;
+          const cg = coeffGroupFor(s.opType);
+          s.opKey = cg && GROUPS[cg].length ? GROUPS[cg][0].code : '';
+          renderSteps(); return;
+        }
+        if (a === 'opKey')  s.opKey = e.target.value;
         if (a === 'val')    s.val = e.target.value;
         if (a === 'saveto') { if (e.target.checked && !s.save) s.save = 'Промежуточное ' + (i + 1); renderSteps(); }
         if (a === 'saveName') s.save = e.target.value;
@@ -173,8 +255,6 @@ const PricingConstructor = (() => {
       if (key && key.startsWith('saved:')) return key.slice(6);
       return 'пред. результат';
     }
-    function opVal(op, opKey) { return num(document.getElementById('val-' + op + '-' + opKey).value); }
-    function opName(op, opKey) { return (GROUPS[op].find(x => x.code === opKey) || {}).name || opKey; }
 
     // Кнопка «Записать МС»
     document.getElementById('btnWriteMs').addEventListener('click', () => {
@@ -190,11 +270,13 @@ const PricingConstructor = (() => {
     });
 
     document.getElementById('btnAddStep').addEventListener('click', () => {
-      state.steps.push({ enabled: true, takeFrom: state.steps.length ? '' : 'ms', op: 'mult', opKey: 'packaging', val: '', save: '' });
+      state.steps.push({ enabled: true, takeFrom: state.steps.length ? '' : 'ms',
+        opType: 'mult', opKey: 'packaging', val: '', save: '' });
       renderSteps();
     });
     document.getElementById('btnAddSaved').addEventListener('click', () => {
-      state.steps.push({ enabled: true, takeFrom: 'prev', op: 'mult', opKey: 'custom_mult', val: '1', save: 'Промежуточное ' + (state.steps.length + 1) });
+      state.steps.push({ enabled: true, takeFrom: 'prev',
+        opType: 'take', opKey: '', val: '', save: 'Промежуточное ' + (state.steps.length + 1) });
       renderSteps();
     });
 
@@ -210,12 +292,17 @@ const PricingConstructor = (() => {
           if (s.takeFrom && s.takeFrom !== 'prev') start = srcValue(s.takeFrom);
           else if (cur !== null) start = cur;
           else throw new Error('Шаг ' + seq + ': выберите «Взять значение» (МС, СО, БЦ или сохранённое)');
-          const v = s.val === '' || s.val === undefined ? opVal(s.op, s.opKey) : num(s.val);
-          const res = applyOp(s.op, start, v);
+          const v = (s.opType === 'take') ? 0
+            : (s.val === '' || s.val === undefined ? coeffVal(s.opType, s.opKey) : num(s.val));
+          const res = applyOpNew(s.opType, start, v);
           cur = res;
-          state.history.push({ n: state.history.length + 1, step: s.save ? s.save : 'Шаг ' + (state.history.length + 1),
-            action: opText(s.op, v, opName(s.op, s.opKey)) + ' ← из: ' + takeLabel(s.takeFrom),
-            value: fmt(v, 4), result: fmt(res, 2) });
+          state.history.push({
+            n: state.history.length + 1,
+            step: s.save ? s.save : 'Шаг ' + (state.history.length + 1),
+            action: (s.opType === 'take' ? '= взять значение' : opTextNew(s.opType, v, coeffName(s.opType, s.opKey))) + ' ← из: ' + takeLabel(s.takeFrom),
+            value: s.opType === 'take' ? '—' : fmt(v, 4),
+            result: fmt(res, 2)
+          });
           if (s.save && s.save.trim()) state.saved[s.save.trim()] = res;
         }
       } catch (err) { return alert(err.message); }
@@ -256,6 +343,7 @@ const PricingConstructor = (() => {
     // Экспорт / импорт JSON / обновление
     document.getElementById('btnExportJson').addEventListener('click', () => {
       readInputs();
+      syncValues(state);
       const payload = { format: 'pricing-constructor', version: 1, mode: 'single',
         pageTitle: document.title, savedAt: new Date().toISOString(),
         inputs: state.inputs, values: state.values, steps: state.steps, saved: state.saved,
@@ -273,8 +361,9 @@ const PricingConstructor = (() => {
         try {
           const p = JSON.parse(reader.result);
           if (p.format !== 'pricing-constructor') return alert('Это не файл конструктора расчёта цены.');
-          Object.assign(state, { inputs: p.inputs || state.inputs, values: Object.assign(valuesMap(), p.values || {}), steps: p.steps || [],
-            saved: p.saved || {}, history: p.history || [], final: p.final ?? null });
+          const steps = (p.steps || []).map(migrateStep);
+          Object.assign(state, { inputs: p.inputs || state.inputs, values: Object.assign(valuesMap(), p.values || {}),
+            steps: steps, saved: p.saved || {}, history: p.history || [], final: p.final ?? null });
           writeInputs(); renderGroups(state, 'groupsBox'); renderSteps(); renderHistory(); renderSaved();
           if (state.final !== null) {
             document.getElementById('finalBox').innerHTML = '<b>Итог: ' + fmt(state.final, 2) + ' руб.</b>';
@@ -293,15 +382,17 @@ const PricingConstructor = (() => {
     });
 
     function readInputs() {
-      ['ps', 'rt', 'price', 'nds', 'ms', 'so', 'bc'].forEach(k =>
-        state.inputs[k] = document.getElementById('in-' + k).value);
+      ['ps', 'rt', 'price', 'nds', 'ms', 'so', 'bc'].forEach(k => {
+        const el = document.getElementById('in-' + k);
+        if (el) state.inputs[k] = el.value;
+      });
     }
     function writeInputs() {
       Object.keys(state.inputs).forEach(k => {
         const el = document.getElementById('in-' + k); if (el) el.value = state.inputs[k];
       });
     }
-    window.addEventListener('beforeunload', readInputs);
+    window.addEventListener('beforeunload', () => { readInputs(); syncValues(state); });
 
     renderGroups(state, 'groupsBox');
     renderSteps(); renderSaved();
@@ -341,6 +432,7 @@ const PricingConstructor = (() => {
 
     // Загрузка файла
     const drop = document.getElementById('dropZone'), fileInput = document.getElementById('fileInput');
+    document.getElementById('btnUpload').addEventListener('click', () => fileInput.click());
     function readFile(file) {
       const reader = new FileReader();
       reader.onload = e => {
@@ -382,7 +474,7 @@ const PricingConstructor = (() => {
           if (!rows.length) return alert('В файле не найдено ни одной строки данных');
           state.rows = rows; state.fileName = file.name;
           document.getElementById('fileInfo').innerHTML =
-            'Файл: <b>' + esc(file.name) + '</b>, строк: ' + rows.length;
+            '✅ Загружено успешно: <b>' + rows.length + '</b> строк (' + esc(file.name) + ')';
         } catch (err) { alert('Ошибка чтения файла: ' + err.message); }
       };
       reader.readAsArrayBuffer(file);
@@ -393,32 +485,6 @@ const PricingConstructor = (() => {
     drop.addEventListener('drop', e => { if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
 
     // Шаги: та же структура, что в одиночном режиме
-    function renderSteps() {
-      const box = document.getElementById('stepsBox');
-      box.innerHTML = '';
-      state.steps.forEach((s, i) => {
-        const row = document.createElement('div');
-        row.className = 'step-row' + (s.enabled ? '' : ' step-off');
-        const ops = Object.keys(GROUPS).map(g =>
-          '<optgroup label="' + (g === 'mult' ? 'Умножить на' : g === 'div' ? 'Разделить на' : g === 'rub' ? 'Наценка в руб.' : 'Наценка в %') + '">' +
-          GROUPS[g].map(x => '<option value="' + g + ':' + x.code + '"' +
-            (s.op === g && s.opKey === x.code ? ' selected' : '') + '>' + x.name + '</option>').join('') +
-          '</optgroup>').join('');
-        row.innerHTML =
-          '<input type="checkbox" data-act="toggle" ' + (s.enabled ? 'checked' : '') + '>' +
-          '<span class="step-num">' + (i + 1) + '.</span>' +
-          '<button type="button" class="mini" data-act="up">↑</button>' +
-          '<button type="button" class="mini" data-act="down">↓</button>' +
-          '<button type="button" class="mini" data-act="del">✕</button>' +
-          '<label>Взять значение: <select data-act="take">' + srcOptions() + '</select></label>' +
-          '<select data-act="op">' + ops + '</select>' +
-          '<label>Значение: <input type="number" step="any" data-act="val" value="' + (s.val ?? '') + '"></label>' +
-          '<label class="save-flag"><input type="checkbox" data-act="saveto" ' + (s.save ? 'checked' : '') + '> в промежуточные</label>' +
-          '<input type="text" class="input-new" data-act="saveName" placeholder="название" value="' + esc(s.save || '') + '">';
-        row.querySelector('[data-act="take"]').value = s.takeFrom || '';
-        box.appendChild(row);
-      });
-    }
     function srcOptions() {
       let h = '<option value="">— продолжить предыдущий результат —</option>' +
               '<option value="ms">МС (строки)</option><option value="so">СО (строки)</option>' +
@@ -427,13 +493,45 @@ const PricingConstructor = (() => {
       state.savedCols.forEach(n => h += '<option value="saved:' + esc(n) + '">Промежуточное: ' + esc(n) + '</option>');
       return h;
     }
+    function renderSteps() {
+      const box = document.getElementById('stepsBox');
+      box.innerHTML = '';
+      state.steps.forEach((s, i) => {
+        const row = document.createElement('div');
+        row.className = 'step-row' + (s.enabled ? '' : ' step-off');
+        const showCoeff = s.opType !== 'take';
+        const coeffHtml = showCoeff
+          ? '<select data-act="opKey">' + coeffOptionsHtml(s.opType || 'mult', s.opKey) + '</select>' +
+            '<label>Значение: <input type="number" step="any" data-act="val" value="' + (s.val ?? '') + '"></label>'
+          : '';
+        row.innerHTML =
+          '<input type="checkbox" data-act="toggle" ' + (s.enabled ? 'checked' : '') + '>' +
+          '<span class="step-num">' + (i + 1) + '.</span>' +
+          '<button type="button" class="mini" data-act="up">↑</button>' +
+          '<button type="button" class="mini" data-act="down">↓</button>' +
+          '<button type="button" class="mini" data-act="del">✕</button>' +
+          '<label>Взять значение: <select data-act="take">' + srcOptions() + '</select></label>' +
+          '<select data-act="opType">' + opTypeOptionsHtml(s.opType || 'mult') + '</select>' +
+          coeffHtml +
+          '<label class="save-flag"><input type="checkbox" data-act="saveto" ' + (s.save ? 'checked' : '') + '> в промежуточные</label>' +
+          '<input type="text" class="input-new" data-act="saveName" placeholder="название" value="' + esc(s.save || '') + '">';
+        row.querySelector('[data-act="take"]').value = s.takeFrom || '';
+        box.appendChild(row);
+      });
+    }
     document.getElementById('stepsBox').addEventListener('change', e => {
       const row = e.target.closest('.step-row'); if (!row) return;
       const i = Array.from(document.getElementById('stepsBox').children).indexOf(row);
       const s = state.steps[i], a = e.target.dataset.act;
       if (a === 'toggle') s.enabled = e.target.checked;
       if (a === 'take')   s.takeFrom = e.target.value;
-      if (a === 'op')   { const [g, k] = e.target.value.split(':'); s.op = g; s.opKey = k; }
+      if (a === 'opType') {
+        s.opType = e.target.value;
+        const cg = coeffGroupFor(s.opType);
+        s.opKey = cg && GROUPS[cg].length ? GROUPS[cg][0].code : '';
+        renderSteps(); return;
+      }
+      if (a === 'opKey')  s.opKey = e.target.value;
       if (a === 'val')    s.val = e.target.value;
       if (a === 'saveto') { if (e.target.checked && !s.save) s.save = 'Промежуточное ' + (i + 1); renderSteps(); }
       if (a === 'saveName') s.save = e.target.value;
@@ -448,11 +546,13 @@ const PricingConstructor = (() => {
       renderSteps();
     });
     document.getElementById('btnAddStep').addEventListener('click', () => {
-      state.steps.push({ enabled: true, takeFrom: state.steps.length ? '' : 'ms', op: 'mult', opKey: 'packaging', val: '', save: '' });
+      state.steps.push({ enabled: true, takeFrom: state.steps.length ? '' : 'ms',
+        opType: 'mult', opKey: 'packaging', val: '', save: '' });
       renderSteps();
     });
     document.getElementById('btnAddSaved').addEventListener('click', () => {
-      state.steps.push({ enabled: true, takeFrom: 'prev', op: 'mult', opKey: 'custom_mult', val: '1', save: 'Промежуточное ' + (state.steps.length + 1) });
+      state.steps.push({ enabled: true, takeFrom: 'prev',
+        opType: 'take', opKey: '', val: '', save: 'Промежуточное ' + (state.steps.length + 1) });
       renderSteps();
     });
     document.getElementById('catMode').addEventListener('change', e => { state.catMode = e.target.checked; });
@@ -472,13 +572,11 @@ const PricingConstructor = (() => {
       if (key && key.startsWith('saved:')) return r.saved ? (r.saved[key.slice(6)] ?? 0) : 0;
       return NaN;
     }
-    function opVal(op, opKey) { return num(document.getElementById('val-' + op + '-' + opKey).value); }
-    function opName(op, opKey) { return (GROUPS[op].find(x => x.code === opKey) || {}).name || opKey; }
 
     // Расчёт
     document.getElementById('btnCalc').addEventListener('click', () => {
       if (!state.rows.length) return alert('Сначала загрузите файл (пакет)');
-      // Значения коэффициентов берём из полей групп (id: val-mult-packaging и т. д.)
+      syncValues(state);
       const cats = state.catMode ? [0,1,2,3,4,5] : [null];
       const results = [];
       state.rows.forEach(r => {
@@ -493,19 +591,25 @@ const PricingConstructor = (() => {
             let start;
             if (s.takeFrom && s.takeFrom !== 'prev') start = rowSrc(row, s.takeFrom);
             else if (cur !== null) start = cur;
-            else start = rowMs(row); // по умолчанию продолжаем от МС
-            const v = s.val === '' || s.val === undefined ? opVal(s.op, s.opKey) : num(s.val);
-            const res = applyOp(s.op, start, v);
+            else start = rowMs(row);
+            const v = (s.opType === 'take') ? 0
+              : (s.val === '' || s.val === undefined ? coeffVal(s.opType, s.opKey) : num(s.val));
+            const res = applyOpNew(s.opType, start, v);
             cur = res;
-            row.hist.push({ n: row.hist.length + 1, srcA: (s.takeFrom && s.takeFrom !== 'prev') ?
+            row.hist.push({
+              n: row.hist.length + 1,
+              srcA: (s.takeFrom && s.takeFrom !== 'prev') ?
                 (s.takeFrom.startsWith('saved:') ? s.takeFrom.slice(6) : s.takeFrom.toUpperCase()) : 'пред.',
-              op: OP_LABEL[s.op], srcB: opName(s.op, s.opKey), val: v, res: res });
+              op: OP_LABEL[s.opType] || '',
+              srcB: s.opType === 'take' ? '' : coeffName(s.opType, s.opKey),
+              val: v, res: res
+            });
             if (s.save && s.save.trim()) {
               row.saved[s.save.trim()] = res;
               if (!state.savedCols.includes(s.save.trim())) state.savedCols.push(s.save.trim());
             }
           }
-          if (seq === 0) return; // нет включённых шагов
+          if (seq === 0) return;
           row.final = cur;
           results.push(row);
         });
@@ -517,7 +621,6 @@ const PricingConstructor = (() => {
     });
 
     function renderResults() {
-      const cols = ['nomenclature', 'variant'];
       const tb = document.querySelector('#resultTable thead tr');
       let head = '<th class="cell-txt">Номенклатура</th><th class="cell-txt">Вариант исполнения</th>';
       if (state.catMode) head += '<th class="cell-txt">Категория</th>';
@@ -578,6 +681,7 @@ const PricingConstructor = (() => {
 
     // Экспорт / импорт JSON / обновление
     document.getElementById('btnExportJson').addEventListener('click', () => {
+      syncValues(state);
       const payload = { format: 'pricing-constructor', version: 1, mode: 'batch',
         pageTitle: document.title, savedAt: new Date().toISOString(),
         fileName: state.fileName, catMode: state.catMode, values: state.values,
@@ -598,7 +702,8 @@ const PricingConstructor = (() => {
             return alert('Это не файл пакетного конструктора.');
           state.fileName = p.fileName || ''; state.catMode = !!p.catMode;
           state.values = Object.assign(valuesMap(), p.values || {});
-          state.steps = p.steps || []; state.savedCols = p.savedCols || [];
+          state.steps = (p.steps || []).map(migrateStep);
+          state.savedCols = p.savedCols || [];
           state.results = p.results || null;
           document.getElementById('catMode').checked = state.catMode;
           renderGroups(state, 'groupsBox');

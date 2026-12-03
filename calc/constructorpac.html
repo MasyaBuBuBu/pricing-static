@@ -37,6 +37,21 @@ if (typeof XLSX === 'undefined') {
 </header>
 <main>
 
+<section class="no-print">
+  <p><a href="constructorone.html">📦 Перейти к индивидуальному конструктору →</a></p>
+</section>
+
+<section class="no-print">
+  <h2>Загрузка данных (пакет)</h2>
+  <div class="drop-zone" id="dropZone">
+    <p style="margin:0 0 8px;"><button type="button" id="btnUpload">Загрузить</button></p>
+    <p style="margin:0;font-size:13px;color:#718096;">или перетащите сюда .xlsx / .xls / .csv</p>
+  </div>
+  <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none;">
+  <p id="fileInfo" style="font-size:13px;color:#4a5568;">Файл не загружен.</p>
+  <p style="font-size:12px;color:#718096;">Колонки: Номенклатура, ВИ, ПС, СО, РТ, Цена м.пог., МС, ФС, БЦ</p>
+</section>
+
 <section>
   <h2>Исходные данные (значения по умолчанию / ручной режим)</h2>
   <div class="src-grid">
@@ -53,6 +68,11 @@ if (typeof XLSX === 'undefined') {
 </section>
 
 <section>
+  <h2>Коэффициенты и наценки</h2>
+  <div id="groupsBox"></div>
+</section>
+
+<section>
   <h2>Категории ткани</h2>
   <p><label><input type="checkbox" id="catMode"> Рассчитать по категориям</label></p>
   <div class="table-container" style="max-height:220px;">
@@ -65,16 +85,6 @@ if (typeof XLSX === 'undefined') {
   <p style="margin:10px 0 0;"><button id="btnSaveCats">Сохранить цены категорий</button></p>
 </section>
 
-<section class="no-print">
-  <h2>Загрузка данных (пакет)</h2>
-  <div class="drop-zone" id="dropZone">
-    Перетащите сюда .xlsx / .xls / .csv или
-    <p><input type="file" id="fileInput" accept=".xlsx,.xls,.csv"></p>
-  </div>
-  <p id="fileInfo" style="font-size:13px;color:#4a5568;">Файл не загружен.</p>
-  <p style="font-size:12px;color:#718096;">Колонки: Номенклатура, ВИ, ПС, СО, РТ, Цена м.пог., МС, ФС, БЦ</p>
-</section>
-
 <section>
   <h2>Шаги расчёта (порядок = порядок применения)</h2>
   <p>
@@ -82,7 +92,7 @@ if (typeof XLSX === 'undefined') {
     <button id="btnAddSaved">+ Запомнить промежуточное значение</button>
   </p>
   <div id="stepsBox"></div>
-  <p style="font-size:12px;color:#718096;margin:8px 0 0;">Галочка слева — включить шаг. Стрелки — порядок. Крестик — удалить. «Взять значение» — начать шаг с выбранного значения. В пакетном режиме источники — значения текущей строки (МС вычисляется по формуле). Галочка «в промежуточные» — значение попадёт отдельной колонкой в выгрузку.</p>
+  <p style="font-size:12px;color:#718096;margin:8px 0 0;">Галочка слева — включить шаг. Стрелки — порядок. Крестик — удалить. «Взять значение» — начать шаг с выбранного значения. Действие — операция над значением (× умножить, ÷ разделить, + прибавить, − вычесть, + % процент, − % процент, = взять значение). Галочка «в промежуточные» — значение попадёт отдельной колонкой в выгрузку.</p>
 </section>
 
 <section>
